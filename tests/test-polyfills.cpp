@@ -494,6 +494,7 @@ TEST(ToolTest, NousResearchHermes2) {
         tmpl.apply(inputs));
 }
 
+#if 0  // unable to access model
 TEST(ToolTest, Llama3_3) {
     chat_template tmpl(read_file("tests/meta-llama-Llama-3.1-8B-Instruct.jinja"), "", "");
 
@@ -512,6 +513,7 @@ TEST(ToolTest, Llama3_3) {
         "\n",
         tmpl.apply(inputs));
 }
+#endif
 
 TEST(ToolTest, MeetkaiFunctionary3_1) {
     chat_template tmpl(read_file("tests/meetkai-functionary-medium-v3.1.jinja"), "", "");

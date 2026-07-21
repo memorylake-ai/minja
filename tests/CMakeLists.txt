@@ -55,7 +55,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         gtest_discover_tests(test-chat-template)
     endif()
     add_test(NAME test-polyfills COMMAND test-polyfills)
-    set_tests_properties(test-polyfills PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+    set_tests_properties(test-polyfills PROPERTIES WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 endif()
 
 add_executable(test-capabilities test-capabilities.cpp)
@@ -70,10 +70,10 @@ target_link_libraries(test-capabilities PRIVATE
     gmock
 )
 add_test(NAME test-capabilities COMMAND test-capabilities)
-set_tests_properties(test-capabilities PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR})
+set_tests_properties(test-capabilities PROPERTIES WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 
 add_test(NAME test-syntax-jinja2 COMMAND test-syntax)
-set_tests_properties(test-syntax-jinja2 PROPERTIES ENVIRONMENT "USE_JINJA2=1;PYTHON_EXECUTABLE=${Python_EXECUTABLE};PYTHONPATH=${CMAKE_SOURCE_DIR}")
+set_tests_properties(test-syntax-jinja2 PROPERTIES ENVIRONMENT "USE_JINJA2=1;PYTHON_EXECUTABLE=${Python_EXECUTABLE};PYTHONPATH=${PROJECT_SOURCE_DIR}")
 
 
 add_executable(test-supported-template test-supported-template.cpp)
@@ -138,7 +138,7 @@ set(MODEL_IDS
     bofenghuang/vigogne-2-70b-chat
     bytedance-research/UI-TARS-72B-DPO
     carsenk/phi3.5_mini_exp_825_uncensored
-    databricks/dbrx-instruct
+    # databricks/dbrx-instruct  # now 404
     deepseek-ai/DeepSeek-R1-Distill-Llama-70B
     deepseek-ai/DeepSeek-V2-Lite
     deepseek-ai/DeepSeek-V2.5
@@ -156,9 +156,9 @@ set(MODEL_IDS
     llava-hf/llava-1.5-7b-hf
     meetkai/functionary-medium-v3.1
     meetkai/functionary-medium-v3.2
-    meta-llama/Llama-2-7b-chat-hf
-    meta-llama/Llama-3.1-8B-Instruct
-    meta-llama/Llama-3.2-3B-Instruct
+    # meta-llama/Llama-2-7b-chat-hf  # unable to access model
+    # meta-llama/Llama-3.1-8B-Instruct  # unable to access model
+    # meta-llama/Llama-3.2-3B-Instruct  # unable to access model
     meta-llama/Meta-Llama-3-8B-Instruct
     microsoft/Phi-3-medium-4k-instruct
     microsoft/Phi-3-mini-4k-instruct
@@ -222,7 +222,7 @@ if(WIN32)
 endif()
 
 # Create one test case for each {template, context} combination
-file(GLOB CONTEXT_FILES "${CMAKE_SOURCE_DIR}/tests/contexts/*.json")
+file(GLOB CONTEXT_FILES "${PROJECT_SOURCE_DIR}/tests/contexts/*.json")
 execute_process(
     COMMAND ${Python_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/fetch_templates_and_goldens.py

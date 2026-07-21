@@ -19,14 +19,17 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_program(CLANG_TIDY_EXE NAMES "clang-tidy")
 if (CLANG_TIDY_EXE AND NOT MINJA_SANITIZER STREQUAL "address")
     message(STATUS "clang-tidy found: ${CLANG_TIDY_EXE}")
-    set(CMAKE_CXX_CLANG_TIDY
-        clang-tidy;
-        -header-filter=include/minja/.*;
-        # https://clang.llvm.org/extra/clang-tidy/checks/list.html
-        # TODO: enable more / disable less checks: google-*,misc-*,modernize-*,performance-*
-        -checks=-*,clang-analyzer-*,clang-diagnostic-*,cppcoreguideline-*,bugprone-*,-bugprone-suspicious-include,-bugprone-assignment-in-if-condition,-bugprone-narrowing-conversions,-bugprone-easily-swappable-parameters,-bugprone-inc-dec-in-conditions,-bugprone-exception-escape,-clang-analyzer-cplusplus.StringChecker;
-        -warnings-as-errors=*;
-    )
+    # Use clang-tidy only if MINJA_USE_CLANG_TIDY is enabled
+    if (MINJA_USE_CLANG_TIDY)
+        set(CMAKE_CXX_CLANG_TIDY
+            clang-tidy;
+            -header-filter=include/minja/.*;
+            # https://clang.llvm.org/extra/clang-tidy/checks/list.html
+            # TODO: enable more / disable less checks: google-*,misc-*,modernize-*,performance-*
+            -checks=-*,clang-analyzer-*,clang-diagnostic-*,cppcoreguideline-*,bugprone-*,-bugprone-suspicious-include,-bugprone-assignment-in-if-condition,-bugprone-narrowing-conversions,-bugprone-easily-swappable-parameters,-bugprone-inc-dec-in-conditions,-bugprone-exception-escape,-clang-analyzer-cplusplus.StringChecker;
+            -warnings-as-errors=*;
+        )
+    endif()
 elseif(MINJA_SANITIZER STREQUAL "address")
     message(STATUS "clang-tidy disabled for address sanitizer builds")
 else()
@@ -70,9 +73,11 @@ endif()
 
 include(FetchContent)
 
-# Fetch nlohmann/json
-FetchContent_Declare(json URL https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.zip)
-FetchContent_MakeAvailable(json)
+# Fetch nlohmann/json (only if nlohmann_json::nlohmann_json does not exist)
+if(NOT TARGET nlohmann_json::nlohmann_json)
+    FetchContent_Declare(json URL https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.zip)
+    FetchContent_MakeAvailable(json)
+endif()
 target_link_libraries(minja INTERFACE nlohmann_json::nlohmann_json)
 
 if(MINJA_TEST_ENABLED)
@@ -82,10 +87,12 @@ if(MINJA_TEST_ENABLED)
         FetchContent_MakeAvailable(fuzztest)
         message(STATUS "${fuzztest_BINARY_DIR}: ${${fuzztest_BINARY_DIR}}")
     else()
-        # Fetch gtest
-        set(INSTALL_GTEST OFF)
-        FetchContent_Declare(googletest URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.zip)
-        FetchContent_MakeAvailable(googletest)
+        # Fetch gtest (only if gtest_main does not exist)
+        if(NOT TARGET GTest::gtest_main)
+            set(INSTALL_GTEST OFF)
+            FetchContent_Declare(googletest URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.zip)
+            FetchContent_MakeAvailable(googletest)
+        endif()
     endif()
 endif()
 
@@ -107,7 +114,7 @@ if(MINJA_TEST_ENABLED)
     find_package(Python COMPONENTS Interpreter REQUIRED)
     if(MINJA_USE_VENV)
         # Create a python venv w/ the required dependencies
-        set(VENV_DIR "${CMAKE_BINARY_DIR}/venv")
+        set(VENV_DIR "${PROJECT_BINARY_DIR}/venv")
         if(WIN32)
             set(VENV_PYTHON "${VENV_DIR}/Scripts/python.exe")
         else()
@@ -117,7 +124,7 @@ if(MINJA_TEST_ENABLED)
             COMMAND ${Python_EXECUTABLE} -m venv "${VENV_DIR}"
             COMMAND_ERROR_IS_FATAL ANY)
         execute_process(
-            COMMAND ${VENV_PYTHON} -m pip install -r "${CMAKE_SOURCE_DIR}/requirements.txt"
+            COMMAND ${VENV_PYTHON} -m pip install -r "${PROJECT_SOURCE_DIR}/requirements.txt"
             COMMAND_ERROR_IS_FATAL ANY)
         set(Python_EXECUTABLE "${VENV_PYTHON}" CACHE FILEPATH "Path to Python executable in venv" FORCE)
     endif()
