@@ -39,7 +39,7 @@ def find_duplicate_templates(templates_dir: Path) -> dict[str, list[Path]]:
     """
     checksums = defaultdict(list)
 
-    template_files = list(templates_dir.glob('*.jinja'))
+    template_files = list(templates_dir.rglob('*.jinja'))
 
     if not template_files:
         print(f"Warning: No .jinja files found in {templates_dir}", file=sys.stderr)
@@ -64,9 +64,9 @@ def main():
     if len(sys.argv) > 1:
         templates_dir = Path(sys.argv[1])
     else:
-        # Default: tests/templates relative to this script
+        # Default: tests/data relative to this script
         script_dir = Path(__file__).parent
-        templates_dir = script_dir / 'templates'
+        templates_dir = script_dir / 'data'
 
     if not templates_dir.exists():
         print(f"Error: Templates directory not found: {templates_dir}", file=sys.stderr)
@@ -80,7 +80,7 @@ def main():
     duplicates = find_duplicate_templates(templates_dir)
 
     if not duplicates:
-        template_count = len(list(templates_dir.glob('*.jinja')))
+        template_count = len(list(templates_dir.rglob('*.jinja')))
         print(f"✓ No duplicate templates found ({template_count} unique templates)")
         return 0
 

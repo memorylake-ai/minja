@@ -147,7 +147,7 @@ Main limitations (non-exhaustive list):
 - `minja::Value` represents a Python-like value
   - It relies on `nlohmann/json` for primitive values, but does its own JSON dump to be exactly compatible w/ the Jinja / Python implementation of `dict` string representation
 - `minja::chat_template` wraps a template and provides an interface similar to HuggingFace's chat template formatting. It also normalizes the message history to accommodate different expectations from some templates (e.g. `message.tool_calls.function.arguments` is typically expected to be a JSON string representation of the tool call arguments, but some templates expect the arguments object instead)
-- Testing involves a myriad of simple syntax tests and full e2e chat template rendering tests. For each model in `MODEL_IDS` (see [tests/CMakeLists.txt](./tests/CMakeLists.txt)), we fetch the `chat_template` field of the repo's `tokenizer_config.json`, use the official jinja2 Python library to render them on each of the (relevant) test contexts (in [tests/contexts](./tests/contexts)) into a golden file, and run a C++ test that renders w/ Minja and checks we get exactly the same output.
+- Testing involves a myriad of simple syntax tests and full e2e chat template rendering tests. The chat-template corpus lives in [tests/data](./tests/data), with one subdirectory per template (model variant) holding `template.jinja`, `caps.json` and one golden `<context>.txt` per test context: for each model in `MODEL_IDS` (see [tests/CMakeLists.txt](./tests/CMakeLists.txt)), the `chat_template` field of the repo's `tokenizer_config.json` was fetched with the official jinja2 Python library and rendered on each of the (relevant) test contexts (in [tests/contexts](./tests/contexts)) into a golden file. A C++ test then renders the same template/context with Minja and checks we get exactly the same output. The test cases are registered from the checked-in [tests/test-supported-template-manifest.txt](./tests/test-supported-template-manifest.txt) (one line per case: `base_dir <context|n/a> <golden>.txt`; the template and caps files are always `template.jinja`/`caps.json` under `base_dir`), so normal configure and test runs are fully offline.
 
 ### Adding new Templates / Building
 
@@ -159,17 +159,7 @@ Main limitations (non-exhaustive list):
     - flake8
     - editorconfig-checker
 
-- Optional: test additional templates:
-
-    - Add their HuggingFace model identifier to `MODEL_IDS` in [tests/CMakeLists.txt](./tests/CMakeLists.txt) (e.g. `meta-llama/Llama-3.2-3B-Instruct`)
-    - For [gated models](https://huggingface.co/docs/transformers.js/en/guides/private) you have access to, first authenticate w/ HuggingFace:
-
-        ```bash
-        pip install huggingface_hub
-        huggingface-cli login
-        ```
-
-- Build & run tests (shorthand: `./scripts/tests.sh`):
+- Build & run tests (offline; shorthand: `./scripts/tests.sh`):
 
     ```bash
     rm -fR build && \
@@ -177,6 +167,27 @@ Main limitations (non-exhaustive list):
         cmake --build build -j && \
         ctest --test-dir build -j --output-on-failure
     ```
+
+    Normal configure/test does **not** contact HuggingFace; it uses the checked-in corpus under [tests/data](./tests/data) and the manifest at [tests/test-supported-template-manifest.txt](./tests/test-supported-template-manifest.txt).
+
+- Refresh the checked-in chat-template corpus (requires network and, for gated models, a HuggingFace login):
+
+    - Add the HuggingFace model identifier to `MODEL_IDS` in [tests/CMakeLists.txt](./tests/CMakeLists.txt) (e.g. `meta-llama/Llama-3.2-3B-Instruct`)
+    - For [gated models](https://huggingface.co/docs/transformers.js/en/guides/private) you have access to, first authenticate w/ HuggingFace:
+
+        ```bash
+        pip install huggingface_hub
+        huggingface-cli login
+        ```
+
+    - Run the refresh target:
+
+        ```bash
+        cmake -B build
+        cmake --build build --target refresh-chat-templates
+        ```
+
+    This regenerates the per-template subdirectories under `tests/data/` (`template.jinja`, `caps.json`, `<context>.txt`) and `tests/test-supported-template-manifest.txt`. Commit the resulting changes to keep the offline corpus in sync with `MODEL_IDS`.
 
 - Bonus: install `clang-tidy` before building (on MacOS: `brew install llvm ; sudo ln -s "$(brew --prefix llvm)/bin/clang-tidy" "/usr/local/bin/clang-tidy"`)
 

@@ -391,7 +391,7 @@ TEST(PolyfillTest, ToolPolyfill) {
 
 #ifndef _WIN32
 TEST(ToolTest, DeepSeekR1) {
-    chat_template tmpl(read_file("tests/deepseek-ai-DeepSeek-R1-Distill-Llama-70B.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/deepseek-ai-DeepSeek-R1-Distill-Llama-70B/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -402,7 +402,7 @@ TEST(ToolTest, DeepSeekR1) {
 }
 
 TEST(ToolTest, CommandR7b) {
-    chat_template tmpl(read_file("tests/CohereForAI-c4ai-command-r7b-12-2024-tool_use.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/CohereForAI-c4ai-command-r7b-12-2024-tool_use/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -446,7 +446,7 @@ TEST(ToolTest, CommandR7b) {
 #endif // NOT _WIN32
 
 TEST(ToolTest, MistralNemo) {
-    chat_template tmpl(read_file("tests/mistralai-Mistral-Nemo-Instruct-2407.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/mistralai-Mistral-Nemo-Instruct-2407/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -457,7 +457,7 @@ TEST(ToolTest, MistralNemo) {
 }
 
 TEST(ToolTest, NousResearchHermes3) {
-    chat_template tmpl(read_file("tests/NousResearch-Hermes-3-Llama-3.1-70B-tool_use.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/NousResearch-Hermes-3-Llama-3.1-70B-tool_use/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -476,7 +476,7 @@ TEST(ToolTest, NousResearchHermes3) {
 }
 
 TEST(ToolTest, NousResearchHermes2) {
-    chat_template tmpl(read_file("tests/NousResearch-Hermes-3-Llama-3.1-70B-tool_use.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/NousResearch-Hermes-3-Llama-3.1-70B-tool_use/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -496,7 +496,7 @@ TEST(ToolTest, NousResearchHermes2) {
 
 #if 0  // unable to access model
 TEST(ToolTest, Llama3_3) {
-    chat_template tmpl(read_file("tests/meta-llama-Llama-3.1-8B-Instruct.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/meta-llama-Llama-3.1-8B-Instruct/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -516,7 +516,7 @@ TEST(ToolTest, Llama3_3) {
 #endif
 
 TEST(ToolTest, MeetkaiFunctionary3_1) {
-    chat_template tmpl(read_file("tests/meetkai-functionary-medium-v3.1.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/meetkai-functionary-medium-v3.1/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -535,7 +535,7 @@ TEST(ToolTest, MeetkaiFunctionary3_1) {
 }
 
 TEST(ToolTest, MeetkaiFunctionary3_2) {
-    chat_template tmpl(read_file("tests/meetkai-functionary-medium-v3.2.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/meetkai-functionary-medium-v3.2/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});
@@ -565,7 +565,7 @@ TEST(ToolTest, MeetkaiFunctionary3_2) {
 /*
 https://github.com/google/minja/issues/7
 TEST(ToolTest, FirefunctionV2) {
-    chat_template tmpl(read_file("tests/fireworks-ai-llama-3-firefunction-v2.jinja"), "", "");
+    chat_template tmpl(read_file("tests/data/fireworks-ai-llama-3-firefunction-v2/template.jinja"), "", "");
 
     auto inputs = chat_template_inputs();
     inputs.messages = json::array({message_tool});

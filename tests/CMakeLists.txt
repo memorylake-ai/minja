@@ -55,7 +55,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         gtest_discover_tests(test-chat-template)
     endif()
     add_test(NAME test-polyfills COMMAND test-polyfills)
-    set_tests_properties(test-polyfills PROPERTIES WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+    set_tests_properties(test-polyfills PROPERTIES WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 endif()
 
 add_executable(test-capabilities test-capabilities.cpp)
@@ -70,7 +70,7 @@ target_link_libraries(test-capabilities PRIVATE
     gmock
 )
 add_test(NAME test-capabilities COMMAND test-capabilities)
-set_tests_properties(test-capabilities PROPERTIES WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+set_tests_properties(test-capabilities PROPERTIES WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 
 add_test(NAME test-syntax-jinja2 COMMAND test-syntax)
 set_tests_properties(test-syntax-jinja2 PROPERTIES ENVIRONMENT "USE_JINJA2=1;PYTHON_EXECUTABLE=${Python_EXECUTABLE};PYTHONPATH=${PROJECT_SOURCE_DIR}")
@@ -87,11 +87,9 @@ target_link_libraries(test-supported-template PRIVATE minja)
 # https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard#/?types=fine-tuned%2Cchat
 
 set(MODEL_IDS
-    # List of model IDs to test the chat template of.
-    # For each of them, the tokenizer_config.json file will be fetched, and the template
-    # will be used to render each of the (relevant) test contexts into a golden file with
-    # the official Python jinja2 library. Then a test case will be created to run the C++
-    # minja implementation on the same template and context, and compare the output with the golden.
+    # List of model IDs used by the manual refresh target to regenerate the checked-in
+    # offline corpus under tests/data/ and tests/test-supported-template-manifest.txt.
+    # Normal configure/test reads that checked-in manifest and does not contact HuggingFace.
     #
     # For Gated models, you'll need to run `huggingface-cli login` (and be granted access) to download their template.
 
@@ -221,36 +219,96 @@ if(WIN32)
     )
 endif()
 
-# Create one test case for each {template, context} combination
-file(GLOB CONTEXT_FILES "${PROJECT_SOURCE_DIR}/tests/contexts/*.json")
-execute_process(
-    COMMAND ${Python_EXECUTABLE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/fetch_templates_and_goldens.py
-        ${CMAKE_CURRENT_BINARY_DIR}
-        ${CONTEXT_FILES}
-        ${MODEL_IDS}
-    OUTPUT_VARIABLE CHAT_TEMPLATE_TEST_CASES
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    COMMAND_ERROR_IS_FATAL ANY
-)
-string(REPLACE "\n" ";" CHAT_TEMPLATE_TEST_CASES "${CHAT_TEMPLATE_TEST_CASES}")
-list(LENGTH CHAT_TEMPLATE_TEST_CASES CHAT_TEMPLATE_TEST_CASES_COUNT)
-message(STATUS "Found ${CHAT_TEMPLATE_TEST_CASES_COUNT} chat template test cases")
-if (CHAT_TEMPLATE_TEST_CASES_COUNT LESS 10)
-    message(ERROR "Not enough chat template test cases found")
+# Register chat-template rendering tests from the checked-in manifest.
+# The manifest is generated/updated by the manual refresh target below.
+set(MANIFEST_FILE "${CMAKE_CURRENT_SOURCE_DIR}/test-supported-template-manifest.txt")
+if(NOT EXISTS ${MANIFEST_FILE})
+    message(FATAL_ERROR "Chat template test manifest not found: ${MANIFEST_FILE}. Run the refresh-chat-templates target to regenerate it.")
 endif()
+
+file(STRINGS ${MANIFEST_FILE} CHAT_TEMPLATE_TEST_CASES)
+list(LENGTH CHAT_TEMPLATE_TEST_CASES CHAT_TEMPLATE_TEST_CASES_COUNT)
+message(STATUS "Found ${CHAT_TEMPLATE_TEST_CASES_COUNT} chat template test cases in ${MANIFEST_FILE}")
+if(CHAT_TEMPLATE_TEST_CASES_COUNT LESS 10)
+    message(FATAL_ERROR "Not enough chat template test cases found in manifest (got ${CHAT_TEMPLATE_TEST_CASES_COUNT}, expected at least 10).")
+endif()
+
 foreach(test_case ${CHAT_TEMPLATE_TEST_CASES})
+    # Manifest lines are: <base_dir> <context> <golden>
+    # golden is a name within base_dir; context is a repo-relative path or n/a.
+    # The template and caps files are always template.jinja and caps.json under base_dir.
     separate_arguments(test_args UNIX_COMMAND "${test_case}")
-    list(GET test_args -1 last_arg)
-    string(REGEX REPLACE "^[^ ]+/([^ /\\]+)\\.[^.]+$" "\\1" test_name "${last_arg}")
-    add_test(NAME test-supported-template-${test_name} COMMAND $<TARGET_FILE:test-supported-template> ${test_args})
+    list(GET test_args 0 base_dir)
+    list(GET test_args 1 ctx_rel)
+    list(GET test_args 2 golden_name)
+
+    # Resolve repo-relative paths to absolute paths for the test binary.
+    set(template_abs "${PROJECT_SOURCE_DIR}/${base_dir}/template.jinja")
+    set(caps_abs "${PROJECT_SOURCE_DIR}/${base_dir}/caps.json")
+    set(golden_abs "${PROJECT_SOURCE_DIR}/${base_dir}/${golden_name}")
+
+    if(NOT EXISTS ${template_abs})
+        message(FATAL_ERROR "Chat template test manifest references missing template: ${template_abs}")
+    endif()
+    if(ctx_rel STREQUAL "n/a")
+        set(ctx_abs "n/a")
+    else()
+        set(ctx_abs "${PROJECT_SOURCE_DIR}/${ctx_rel}")
+        if(NOT EXISTS ${ctx_abs})
+            message(FATAL_ERROR "Chat template test manifest references missing context: ${ctx_abs}")
+        endif()
+        if(NOT EXISTS ${golden_abs})
+            message(FATAL_ERROR "Chat template test manifest references missing golden: ${golden_abs}")
+        endif()
+    endif()
+
+    # Apply the same Windows-only exclusion the old configure-time fetch had.
+    if(WIN32)
+        string(FIND "${base_dir}" "CohereForAI-c4ai-command-r7b-12-2024" is_excluded)
+        if(NOT is_excluded EQUAL -1)
+            continue()
+        endif()
+    endif()
+
+    # Derive a stable test name from the per-template directory name plus the context name.
+    get_filename_component(test_base "${base_dir}" NAME)
+    if(ctx_rel STREQUAL "n/a")
+        set(test_name "${test_base}")
+    else()
+        get_filename_component(ctx_we "${golden_name}" NAME_WE)
+        set(test_name "${test_base}-${ctx_we}")
+    endif()
+    add_test(
+        NAME test-supported-template-${test_name}
+        COMMAND $<TARGET_FILE:test-supported-template> ${template_abs} ${caps_abs} ${ctx_abs} ${golden_abs}
+    )
     set_tests_properties(test-supported-template-${test_name} PROPERTIES SKIP_RETURN_CODE 127)
 endforeach()
+
+# Manual refresh target: regenerates tests/data/ and the manifest from HuggingFace.
+# This is NOT run during normal configure; run it explicitly when online.
+file(GLOB CONTEXT_FILES "${PROJECT_SOURCE_DIR}/tests/contexts/*.json")
+set(REFRESH_MODEL_IDS ${MODEL_IDS})
+if(WIN32)
+    list(REMOVE_ITEM REFRESH_MODEL_IDS CohereForAI/c4ai-command-r7b-12-2024)
+endif()
+add_custom_target(refresh-chat-templates
+    COMMAND ${Python_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/fetch_templates_and_goldens.py
+        --manifest ${MANIFEST_FILE}
+        --repo-root ${PROJECT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/data
+        ${CONTEXT_FILES}
+        ${REFRESH_MODEL_IDS}
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+    COMMENT "Refreshing chat template test data from HuggingFace (requires network; updates tests/data/ and tests/test-supported-template-manifest.txt)"
+    VERBATIM
+)
 
 # Test to ensure no duplicate templates exist
 add_test(
     NAME test-no-duplicate-templates
-    COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_no_duplicate_templates.py ${CMAKE_CURRENT_BINARY_DIR}
+    COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_no_duplicate_templates.py ${CMAKE_CURRENT_SOURCE_DIR}/data
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 )
 

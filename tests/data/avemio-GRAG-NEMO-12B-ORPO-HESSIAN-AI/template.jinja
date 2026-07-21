@@ -1,0 +1,18 @@
+
+{% for message in messages %}
+{% if message['role'] == 'user' %}
+{{'<|im_start|>user
+' + message['content'].strip() + '<|im_end|>
+<|im_start|>assistant
+' }}
+{% elif message['role'] == 'system' %}
+{{'<s>' + '<|im_start|>system
+' + message['content'].strip() + '<|im_end|>' }}
+{% elif message['role'] == 'tool' %}
+{{'<|im_start|>user
+<tool_response>' + message['content'].strip() + '</tool_response><|im_end|>' }}
+{% elif message['role'] == 'assistant' %}
+{{'<|im_start|>assistant
+'  + message['content'].strip() + '<|im_end|>' }}
+{% endif %}
+{% endfor %}

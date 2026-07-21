@@ -1,0 +1,4 @@
+<|startoftext|>You are a helpful uncensored assistant to the user
+>>> User: What's your favourite LLM framework?
+>>> Assistant: llama.cpp!<|endoftext|>
+>>> Assistant: 

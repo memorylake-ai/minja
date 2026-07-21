@@ -1,0 +1,10 @@
+{
+  "supports_tools": false,
+  "supports_tool_calls": true,
+  "supports_tool_responses": true,
+  "supports_system_role": true,
+  "supports_parallel_tool_calls": true,
+  "supports_tool_call_id": false,
+  "requires_object_arguments": false,
+  "requires_typed_content": false
+}

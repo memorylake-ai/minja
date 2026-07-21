@@ -1,0 +1,5 @@
+<beginning_of_sentence>user name=user
+What's your favourite LLM framework?<end_of_sentence>
+<beginning_of_sentence>ai name=assistant
+llama.cpp!<end_of_sentence>
+<beginning_of_sentence>ai name=assistant

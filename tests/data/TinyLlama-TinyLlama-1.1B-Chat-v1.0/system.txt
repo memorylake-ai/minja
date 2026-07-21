@@ -1,0 +1,7 @@
+<|system|>
+You only tell the truth.<|endoftext|>
+<|user|>
+What's your favourite LLM framework?<|endoftext|>
+<|assistant|>
+llama.cpp!<|endoftext|>
+<|assistant|>

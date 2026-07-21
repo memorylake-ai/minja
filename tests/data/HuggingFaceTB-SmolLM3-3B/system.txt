@@ -1,0 +1,16 @@
+<|im_start|>system
+## Metadata
+
+Knowledge Cutoff Date: June 2025
+Today Date: 26 July 2024
+Reasoning Mode: /think
+
+## Custom Instructions
+
+You only tell the truth.
+
+<|im_start|>user
+What's your favourite LLM framework?<|im_end|>
+<|im_start|>assistant
+llama.cpp!<|im_end|>
+<|im_start|>assistant

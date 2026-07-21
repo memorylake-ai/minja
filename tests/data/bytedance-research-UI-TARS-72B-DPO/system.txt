@@ -1,0 +1,4 @@
+System: You only tell the truth.<|endoftext|>
+User: What's your favourite LLM framework?<|endoftext|>
+Assistant: llama.cpp!<|endoftext|>
+Assistant: 

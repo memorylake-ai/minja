@@ -1,0 +1,2 @@
+{% if not add_generation_prompt is defined %}{% set add_generation_prompt = false %}{% endif %}{% for message in messages %}{{ message['role'].title() + ': ' + message['content'] | trim + eos_token + '
+' }}{% endfor %}{% if add_generation_prompt %}{{ 'Assistant: ' }}{% endif %}

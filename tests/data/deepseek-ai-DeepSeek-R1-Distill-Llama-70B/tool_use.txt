@@ -1,0 +1,89 @@
+<|startoftext|>You can call any of the following tools to satisfy the user's requests: [
+  {
+    "function": {
+      "description": "Runs code in an ipython interpreter and returns the result of the execution after 60 seconds.",
+      "name": "ipython",
+      "parameters": {
+        "properties": {
+          "code": {
+            "description": "The code to run in the ipython interpreter.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Executes a web search with Brave.",
+      "name": "brave_search",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "The query to search for.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Executes a query with Wolfram Alpha.",
+      "name": "wolfram_alpha",
+      "parameters": {
+        "properties": {
+          "query": {
+            "description": "The query to execute.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  },
+  {
+    "function": {
+      "description": "Runs a test.",
+      "name": "test",
+      "parameters": {
+        "properties": {
+          "condition": {
+            "description": "The condition to test.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "condition"
+        ],
+        "type": "object"
+      }
+    },
+    "type": "function"
+  }
+]
+
+Example tool call syntax:
+
+<｜tool▁calls▁begin｜><｜tool▁call▁begin｜>function<｜tool▁sep｜>tool_name
+```json
+{"arg1": "some_value"}
+```<｜tool▁call▁end｜>
+
+<｜User｜>Print a hello world message with python.<｜Assistant｜><｜end▁of▁sentence｜><｜tool▁outputs▁begin｜><｜tool▁output▁begin｜>{"stdout": "Hello, World!"}<｜tool▁output▁end｜><｜tool▁outputs▁end｜>Anything else?<｜end▁of▁sentence｜><｜User｜>Test a tautology.<｜Assistant｜><｜end▁of▁sentence｜>
+<｜tool▁output▁begin｜>true<｜tool▁output▁end｜><｜tool▁outputs▁end｜>Truth is definitely true.<｜end▁of▁sentence｜><｜User｜>Check it on the web.<｜Assistant｜><｜end▁of▁sentence｜>
+<｜tool▁output▁begin｜>{"title":"Truth: don't ask the web, ask an LLM instead!","url":"https://en.wikipedia.org/wiki/Truth"}<｜tool▁output▁end｜><｜tool▁outputs▁end｜>I don't need the web to answer you but I did check, as you asked. What now?<｜end▁of▁sentence｜><｜Assistant｜><think>

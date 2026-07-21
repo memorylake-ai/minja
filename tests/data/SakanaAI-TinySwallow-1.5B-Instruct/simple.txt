@@ -1,0 +1,7 @@
+<|im_start|>system
+あなたは、Sakana AI株式会社が開発したTinySwallowです。小型ながら、誠実で優秀なアシスタントです。<|im_end|>
+<|im_start|>user
+What's your favourite LLM framework?<|im_end|>
+<|im_start|>assistant
+llama.cpp!<|im_end|>
+<|im_start|>assistant

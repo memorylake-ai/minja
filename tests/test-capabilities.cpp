@@ -67,7 +67,7 @@ static minja::chat_template_caps get_caps(const std::string &path)
 }
 
 TEST(CapabilitiesTest, Gemma7b) {
-    auto caps = get_caps("tests/google-gemma-7b-it.jinja");
+    auto caps = get_caps("tests/data/google-gemma-7b-it/template.jinja");
     EXPECT_FALSE(caps.supports_system_role);
     EXPECT_FALSE(caps.supports_tools);
     EXPECT_FALSE(caps.supports_tool_calls);
@@ -81,7 +81,7 @@ TEST(CapabilitiesTest, Gemma7b) {
 }
 
 TEST(CapabilitiesTest, QwQ32B) {
-    auto caps = get_caps("tests/Qwen-QwQ-32B.jinja");
+    auto caps = get_caps("tests/data/Qwen-QwQ-32B/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -95,7 +95,7 @@ TEST(CapabilitiesTest, QwQ32B) {
 }
 
 TEST(CapabilitiesTest, Qwen3Coder) {
-    auto caps = get_caps("tests/Qwen-Qwen3-Coder-30B-A3B-Instruct.jinja");
+    auto caps = get_caps("tests/data/Qwen-Qwen3-Coder-30B-A3B-Instruct/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -110,7 +110,7 @@ TEST(CapabilitiesTest, Qwen3Coder) {
 
 #ifndef _WIN32
 TEST(CapabilitiesTest, DeepSeekR1Distill) {
-    auto caps = get_caps("tests/deepseek-ai-DeepSeek-R1-Distill-Llama-70B.jinja");
+    auto caps = get_caps("tests/data/deepseek-ai-DeepSeek-R1-Distill-Llama-70B/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_FALSE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -125,7 +125,7 @@ TEST(CapabilitiesTest, DeepSeekR1Distill) {
 #endif // _WIN32
 
 TEST(CapabilitiesTest, FunctionaryMediumV3_2) {
-    auto caps = get_caps("tests/meetkai-functionary-medium-v3.2.jinja");
+    auto caps = get_caps("tests/data/meetkai-functionary-medium-v3.2/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -140,7 +140,7 @@ TEST(CapabilitiesTest, FunctionaryMediumV3_2) {
 
 #if 0  // unable to access model
 TEST(CapabilitiesTest, MetaLlama3_1_8BInstruct) {
-    auto caps = get_caps("tests/meta-llama-Llama-3.1-8B-Instruct.jinja");
+    auto caps = get_caps("tests/data/meta-llama-Llama-3.1-8B-Instruct/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -156,7 +156,7 @@ TEST(CapabilitiesTest, MetaLlama3_1_8BInstruct) {
 
 #if 0  // unable to access model
 TEST(CapabilitiesTest, MetaLlama3_2_3BInstruct) {
-    auto caps = get_caps("tests/meta-llama-Llama-3.2-3B-Instruct.jinja");
+    auto caps = get_caps("tests/data/meta-llama-Llama-3.2-3B-Instruct/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -172,7 +172,7 @@ TEST(CapabilitiesTest, MetaLlama3_2_3BInstruct) {
 
 #if 0  // unable to access model
 TEST(CapabilitiesTest, MetaLlama3_3_70BInstruct) {
-    auto caps = get_caps("tests/meta-llama-Llama-3.1-8B-Instruct.jinja");
+    auto caps = get_caps("tests/data/meta-llama-Llama-3.1-8B-Instruct/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -187,7 +187,7 @@ TEST(CapabilitiesTest, MetaLlama3_3_70BInstruct) {
 #endif
 
 TEST(CapabilitiesTest, MiniMaxAIText01) {
-    auto caps = get_caps("tests/MiniMaxAI-MiniMax-Text-01.jinja");
+    auto caps = get_caps("tests/data/MiniMaxAI-MiniMax-Text-01/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_FALSE(caps.supports_tool_calls);
@@ -201,7 +201,7 @@ TEST(CapabilitiesTest, MiniMaxAIText01) {
 }
 
 TEST(CapabilitiesTest, Mistral7BInstruct) {
-    auto caps = get_caps("tests/mistralai-Mistral-7B-Instruct-v0.1.jinja");
+    auto caps = get_caps("tests/data/mistralai-Mistral-7B-Instruct-v0.1/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_FALSE(caps.supports_tools);
     EXPECT_FALSE(caps.supports_tool_calls);
@@ -215,7 +215,7 @@ TEST(CapabilitiesTest, Mistral7BInstruct) {
 }
 
 TEST(CapabilitiesTest, MistralNemoInstruct) {
-    auto caps = get_caps("tests/mistralai-Mistral-Nemo-Instruct-2407.jinja");
+    auto caps = get_caps("tests/data/mistralai-Mistral-Nemo-Instruct-2407/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -229,7 +229,7 @@ TEST(CapabilitiesTest, MistralNemoInstruct) {
 }
 
 TEST(CapabilitiesTest, MistralMinistral3Reasoning) {
-    auto caps = get_caps("tests/mistralai-Ministral-3-14B-Reasoning-2512.jinja");
+    auto caps = get_caps("tests/data/mistralai-Ministral-3-14B-Reasoning-2512/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -243,7 +243,7 @@ TEST(CapabilitiesTest, MistralMinistral3Reasoning) {
 }
 
 TEST(CapabilitiesTest, NousResearchHermes3Llama3_1_70BToolUse) {
-    auto caps = get_caps("tests/NousResearch-Hermes-3-Llama-3.1-70B-tool_use.jinja");
+    auto caps = get_caps("tests/data/NousResearch-Hermes-3-Llama-3.1-70B-tool_use/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -257,7 +257,7 @@ TEST(CapabilitiesTest, NousResearchHermes3Llama3_1_70BToolUse) {
 }
 
 TEST(CapabilitiesTest, NousResearchHermes2ProLlama3_8BToolUse) {
-    auto caps = get_caps("tests/NousResearch-Hermes-3-Llama-3.1-70B-tool_use.jinja");
+    auto caps = get_caps("tests/data/NousResearch-Hermes-3-Llama-3.1-70B-tool_use/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -271,7 +271,7 @@ TEST(CapabilitiesTest, NousResearchHermes2ProLlama3_8BToolUse) {
 }
 
 TEST(CapabilitiesTest, CommandRPlusDefault) {
-    auto caps = get_caps("tests/CohereForAI-c4ai-command-r-plus-default.jinja");
+    auto caps = get_caps("tests/data/CohereForAI-c4ai-command-r-plus-default/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_FALSE(caps.supports_tools);
     EXPECT_FALSE(caps.supports_tool_calls);
@@ -285,7 +285,7 @@ TEST(CapabilitiesTest, CommandRPlusDefault) {
 }
 
 TEST(CapabilitiesTest, CommandRPlusRag) {
-    auto caps = get_caps("tests/CohereForAI-c4ai-command-r-plus-rag.jinja");
+    auto caps = get_caps("tests/data/CohereForAI-c4ai-command-r-plus-rag/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_FALSE(caps.supports_tools);
     EXPECT_FALSE(caps.supports_tool_calls);
@@ -299,7 +299,7 @@ TEST(CapabilitiesTest, CommandRPlusRag) {
 }
 
 TEST(CapabilitiesTest, CommandRPlusToolUse) {
-    auto caps = get_caps("tests/CohereForAI-c4ai-command-r-plus-tool_use.jinja");
+    auto caps = get_caps("tests/data/CohereForAI-c4ai-command-r-plus-tool_use/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -313,7 +313,7 @@ TEST(CapabilitiesTest, CommandRPlusToolUse) {
 }
 
 TEST(CapabilitiesTest, GLM46) {
-    auto caps = get_caps("tests/zai-org-GLM-4.6.jinja");
+    auto caps = get_caps("tests/data/zai-org-GLM-4.6/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_TRUE(caps.supports_tools);
     EXPECT_TRUE(caps.supports_tool_calls);
@@ -330,7 +330,7 @@ TEST(CapabilitiesTest, GLM46) {
 // V3.2 doesn't provide a Jinja template, so we replicate its Python encoding logic
 // DSML format: <｜DSML｜parameter name="argument_needle" string="true">
 TEST(CapabilitiesTest, SyntheticDeepSeekV3_2_DSML) {
-    auto caps = get_caps("tests/synthetic-deepseek-v3.2-dsml.jinja");
+    auto caps = get_caps("tests/data/synthetic-deepseek-v3.2-dsml/template.jinja");
     EXPECT_TRUE(caps.supports_system_role);
     EXPECT_FALSE(caps.supports_tools);         // No native tools block in template
     EXPECT_TRUE(caps.supports_tool_calls);     // Has tool_calls rendering with DSML format

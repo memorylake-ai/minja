@@ -16,6 +16,9 @@
   Example:
     pip install -r requirements.txt
     python scripts/fetch_templates_and_goldens.py ./test_files tests/contexts/*.json CohereForAI/c4ai-command-r-plus mistralai/Mistral-Large-Instruct-2407 meetkai/functionary-medium-v3.1.jinja microsoft/Phi-3-medium-4k-instruct Qwen/Qwen2-7B-Instruct
+
+  To refresh the checked-in offline corpus and manifest (from the minja repo root):
+    python scripts/fetch_templates_and_goldens.py --manifest tests/test-supported-template-manifest.txt tests/data tests/contexts/*.json <model_id> ...
 '''
 
 from dataclasses import dataclass
@@ -383,21 +386,54 @@ class Context:
     bindings: dict
 
 
-async def handle_chat_template(output_folder, model_id, variant, template_src, contexts: list[Context]):
+manifest_entries = []
+
+
+def emit_test_case(stdout_line: str, manifest_line: str | None = None):
+    """Print a full-path test case line to stdout and optionally record a manifest entry.
+
+    The manifest entry uses the 5-column form: <base_dir> <template> <caps> <context> <golden>,
+    where base_dir is repo-relative and template/caps/golden are names within base_dir.
+    """
+    print(stdout_line)
+    if manifest_line is not None:
+        manifest_entries.append(manifest_line)
+
+
+async def write_manifest(manifest_path: str):
+    """Write collected manifest entries to the manifest file."""
+    async with aiofiles.open(manifest_path, 'w', encoding='utf-8', newline='\n') as f:
+        await f.write('\n'.join(manifest_entries) + '\n')
+
+
+async def handle_chat_template(output_folder, model_id, variant, template_src, contexts: list[Context], repo_root: str | None = None):
     if '{% generation %}' in template_src:
         print('Removing {% generation %} blocks from template', file=sys.stderr)
         template_src = template_src.replace('{% generation %}', '').replace('{% endgeneration %}', '')
 
     model_name = model_id.replace("/", "-")
     base_name = f'{model_name}-{variant}' if variant else model_name
-    template_file = join_cmake_path(output_folder, f'{base_name}.jinja')
+    # Each template (model variant) gets its own subdirectory with generic file names.
+    out_dir = join_cmake_path(output_folder, base_name)
+    os.makedirs(out_dir, exist_ok=True)
 
-    caps_file = join_cmake_path(output_folder, f'{base_name}.caps.json')
+    template_file = join_cmake_path(out_dir, 'template.jinja')
+    caps_file = join_cmake_path(out_dir, 'caps.json')
+
+    rel_dir = None
+    if repo_root is not None:
+        rel_dir = os.path.relpath(os.path.abspath(out_dir), repo_root)
+
+    def manifest_line(ctx_rel: str, golden_name: str) -> str | None:
+        if rel_dir is None:
+            return None
+        # template.jinja and caps.json are fixed names under each base_dir.
+        return f"{rel_dir} {ctx_rel} {golden_name}"
 
     async with aiofiles.open(template_file, 'w', encoding='utf-8', newline='\n') as f:
         await f.write(template_src)
 
-    template = chat_template(template_src, 
+    template = chat_template(template_src,
                              filters={
                                     'safe': lambda x: x,
                              },
@@ -408,7 +444,8 @@ async def handle_chat_template(output_folder, model_id, variant, template_src, c
     caps = template.original_caps
 
     if not contexts:
-        print(f"{template_file} {caps_file} n/a {template_file}")
+        emit_test_case(f"{template_file} {caps_file} n/a {template_file}",
+                       manifest_line('n/a', 'template.jinja'))
         return
 
     async with aiofiles.open(caps_file, 'w', encoding='utf-8', newline='\n') as f:
@@ -426,13 +463,17 @@ async def handle_chat_template(output_folder, model_id, variant, template_src, c
         if not caps.supports_system_role and (any(m['role'] == 'system' for m in context.bindings['messages']) or needs_tools_in_system):
             continue
 
-        output_file = join_cmake_path(output_folder, f'{base_name}-{context.name}.txt')
+        output_file = join_cmake_path(out_dir, f'{context.name}.txt')
 
         output = template.apply(context.bindings)
         async with aiofiles.open(output_file, 'w', encoding='utf-8', newline='\n') as f:
             await f.write(output)
 
-        print(f"{template_file} {caps_file} {context.file} {output_file}")
+        ctx_rel = context.file
+        if repo_root is not None:
+            ctx_rel = os.path.relpath(os.path.abspath(context.file), repo_root)
+        emit_test_case(f"{template_file} {caps_file} {context.file} {output_file}",
+                       manifest_line(ctx_rel, f'{context.name}.txt'))
 
 async def async_hf_download(repo_id: str, filename: str) -> str:
     headers = build_hf_headers()
@@ -442,7 +483,7 @@ async def async_hf_download(repo_id: str, filename: str) -> str:
             response.raise_for_status()
             return await response.text()
 
-async def process_model(output_folder: str, model_id: str, contexts: list[Context]):
+async def process_model(output_folder: str, model_id: str, contexts: list[Context], repo_root: str | None = None):
     try:
         print(f"Processing model {model_id}...", file=sys.stderr)
 
@@ -452,7 +493,7 @@ async def process_model(output_folder: str, model_id: str, contexts: list[Contex
                 chat_template = await f.read()
             # Use filename without extension as model_id for output naming
             synthetic_id = os.path.basename(model_id).replace('.jinja', '')
-            await handle_chat_template(output_folder, synthetic_id, None, chat_template, contexts)
+            await handle_chat_template(output_folder, synthetic_id, None, chat_template, contexts, repo_root)
             return
 
         config_str = await async_hf_download(model_id, "tokenizer_config.json")
@@ -473,17 +514,17 @@ async def process_model(output_folder: str, model_id: str, contexts: list[Contex
         assert 'chat_template' in config, 'No "chat_template" entry in tokenizer_config.json or no chat_template.jinja file found!'
         chat_template = config['chat_template']
         if isinstance(chat_template, str):
-            await handle_chat_template(output_folder, model_id, None, chat_template, contexts)
+            await handle_chat_template(output_folder, model_id, None, chat_template, contexts, repo_root)
         else:
             await asyncio.gather(*[
-                handle_chat_template(output_folder, model_id, ct['name'], ct['template'], contexts)
+                handle_chat_template(output_folder, model_id, ct['name'], ct['template'], contexts, repo_root)
                 for ct in chat_template
             ])
     except Exception as e:
         logger.error(f"Error processing model {model_id}: {e}")
         # import traceback
         # traceback.print_exc()
-        await handle_chat_template(output_folder, model_id, None, str(e), [])
+        await handle_chat_template(output_folder, model_id, None, str(e), [], repo_root)
 
 async def async_copy_file(src: str, dst: str):
     async with aiofiles.open(src, 'rb') as fsrc:
@@ -494,6 +535,8 @@ async def main():
     parser = argparse.ArgumentParser(description="Generate chat templates and output test arguments.")
     parser.add_argument("output_folder", help="Folder to store all output files")
     parser.add_argument("json_context_files_or_model_ids", nargs="+", help="List of context JSON files or HuggingFace model IDs")
+    parser.add_argument("--manifest", help="Path to a manifest file to write (one test case per line: base_dir context golden).")
+    parser.add_argument("--repo-root", help="Repository root used to make manifest paths repo-relative (default: current working directory).")
     args = parser.parse_args()
 
     contexts: list[Context] = []
@@ -512,12 +555,20 @@ async def main():
     if not os.path.isdir(output_folder):
         os.makedirs(output_folder)
 
+    repo_root = args.repo_root
+    if repo_root is None:
+        repo_root = os.getcwd()
+    repo_root = os.path.abspath(repo_root)
+
     # for model_id in model_ids:
     #     await process_model(output_folder, model_id, contexts)
     await asyncio.gather(*[
-        process_model(output_folder, model_id, contexts)
+        process_model(output_folder, model_id, contexts, repo_root)
         for model_id in model_ids
     ])
+
+    if args.manifest:
+        await write_manifest(args.manifest)
 
 if __name__ == '__main__':
     asyncio.run(main())
