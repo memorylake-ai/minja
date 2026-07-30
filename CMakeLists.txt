@@ -73,12 +73,18 @@ endif()
 
 include(FetchContent)
 
-# Fetch nlohmann/json (only if nlohmann_json::nlohmann_json does not exist)
+# Prefer an already-provided nlohmann_json (e.g. via nlohmann_json_DIR), then FetchContent.
+find_package(nlohmann_json CONFIG QUIET)
 if(NOT TARGET nlohmann_json::nlohmann_json)
     FetchContent_Declare(json URL https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.zip)
     FetchContent_MakeAvailable(json)
 endif()
 target_link_libraries(minja INTERFACE nlohmann_json::nlohmann_json)
+
+# Namespaced alias for build-tree consumers (install export uses NAMESPACE minja::).
+if(NOT TARGET minja::minja)
+    add_library(minja::minja ALIAS minja)
+endif()
 
 if(MINJA_TEST_ENABLED)
     if (MINJA_FUZZTEST_ENABLED)
@@ -135,7 +141,11 @@ endif()
 if(NOT WIN32)
   find_program(CPPCHECK cppcheck)
   if(CPPCHECK)
-    set(CMAKE_CXX_CPPCHECK "${CPPCHECK}" -i ${json_SOURCE_DIR}/include/nlohmann/json.hpp)
+    if(DEFINED json_SOURCE_DIR)
+      set(CMAKE_CXX_CPPCHECK "${CPPCHECK}" -i ${json_SOURCE_DIR}/include/nlohmann/json.hpp)
+    else()
+      set(CMAKE_CXX_CPPCHECK "${CPPCHECK}")
+    endif()
     message(STATUS "cppcheck found: ${CPPCHECK}")
   endif()
 endif()
@@ -151,10 +161,35 @@ install(FILES
   ${PROJECT_SOURCE_DIR}/include/minja/chat-template.hpp
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/minja
 )
+
+# Export / package config so downstream projects can find_package(minja).
+set(MINJA_CMAKE_INSTALL_DIR "${CMAKE_INSTALL_DATADIR}/cmake/minja")
 install(
   TARGETS minja
-  EXPORT "${TARGETS_EXPORT_NAME}"
-  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/minja  # for downstream projects
+  EXPORT minjaTargets
+)
+install(
+  EXPORT minjaTargets
+  NAMESPACE minja::
+  DESTINATION ${MINJA_CMAKE_INSTALL_DIR}
+)
+
+include(CMakePackageConfigHelpers)
+configure_package_config_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/minjaConfig.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/minjaConfig.cmake"
+  INSTALL_DESTINATION ${MINJA_CMAKE_INSTALL_DIR}
+)
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/minjaConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion
+)
+install(
+  FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/minjaConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/minjaConfigVersion.cmake"
+  DESTINATION ${MINJA_CMAKE_INSTALL_DIR}
 )
 
 if(MINJA_EXAMPLE_ENABLED)
