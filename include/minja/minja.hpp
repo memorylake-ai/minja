@@ -2242,15 +2242,23 @@ private:
           value = std::make_shared<SubscriptExpr>(value->location, std::move(value), std::move(index));
         } else if (!consumeToken(".").empty()) {
             auto identifier = parseIdentifier();
-            if (!identifier) throw std::runtime_error("Expected identifier in subscript");
-
-            consumeSpaces();
-            if (peekSymbols({ "(" })) {
-              auto callParams = parseCallArgs();
-              value = std::make_shared<MethodCallExpr>(identifier->location, std::move(value), std::move(identifier), std::move(callParams));
+            if (identifier) {
+              consumeSpaces();
+              if (peekSymbols({ "(" })) {
+                auto callParams = parseCallArgs();
+                value = std::make_shared<MethodCallExpr>(identifier->location, std::move(value), std::move(identifier), std::move(callParams));
+              } else {
+                auto key = std::make_shared<LiteralExpr>(identifier->location, Value(identifier->get_name()));
+                value = std::make_shared<SubscriptExpr>(identifier->location, std::move(value), std::move(key));
+              }
             } else {
-              auto key = std::make_shared<LiteralExpr>(identifier->location, Value(identifier->get_name()));
-              value = std::make_shared<SubscriptExpr>(identifier->location, std::move(value), std::move(key));
+              // `foo.0` ~ `foo[0]`: integer subscript, never an attribute or a string key.
+              static std::regex integer_tok(R"(0|[1-9]\d*)");
+              auto location = get_location();
+              auto integer_str = consumeToken(integer_tok);
+              if (integer_str.empty()) throw std::runtime_error("Expected identifier or integer in subscript");
+              auto key = std::make_shared<LiteralExpr>(location, Value(json::parse(integer_str)));
+              value = std::make_shared<SubscriptExpr>(location, std::move(value), std::move(key));
             }
         } else if (peekSymbols({ "(" })) {
           auto callParams = parseCallArgs();
