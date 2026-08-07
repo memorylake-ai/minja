@@ -666,3 +666,62 @@ TEST(SyntaxTest, NoneEquality) {
     EXPECT_EQ("False", render("{{ none == [1, 2, 3] }}", {}, {}));
     EXPECT_EQ("True", render("{{ none != [] }}", {}, {}));
 }
+
+TEST(SyntaxTest, DotNumericSubscript) {
+    // `foo.0` is Jinja2 shorthand for the integer subscript `foo[0]`: never an attribute, never a string key.
+    const json list_xy = json::array({"x", "y"});
+    EXPECT_EQ("x", render("{{ a.0 }}", {{"a", list_xy}}, {}));
+    EXPECT_EQ("y", render("{{ a.1 }}", {{"a", list_xy}}, {}));
+    EXPECT_EQ(render("{{ a[0] }}", {{"a", list_xy}}, {}), render("{{ a.0 }}", {{"a", list_xy}}, {}));
+
+    // An integer subscript never matches a string key, and misses on non-subscriptable values.
+    EXPECT_EQ("", render("{{ d.0 }}", {{"d", json({{"0", "x"}})}}, {}));
+    EXPECT_EQ("", render("{{ a.0 }}", {{"a", json({{"a", 1}})}}, {}));
+    EXPECT_EQ("", render("{{ a.0 }}", {{"a", 5}}, {}));
+
+    // Chaining with brackets, dots and string keys.
+    EXPECT_EQ("deep", render("{{ a.0.b }}", {{"a", json::array({json({{"b", "deep"}})})}}, {}));
+    EXPECT_EQ("y", render("{{ a.0.1 }}", {{"a", json::array({list_xy})}}, {}));
+    EXPECT_EQ("y", render("{{ a[0].1 }}", {{"a", json::array({list_xy})}}, {}));
+    EXPECT_EQ("y", render("{{ a.0[1] }}", {{"a", json::array({list_xy})}}, {}));
+    EXPECT_EQ("p", render("{{ a.1.0 }}", {{"a", json::array({json::array({"x"}), json::array({"p", "q"})})}}, {}));
+
+    // The GLM chat-template pattern: `message.content.0.type`.
+    EXPECT_EQ(
+        "tool_reference",
+        render("{{ m.content.0.type }}", {{"m", json({{"content", json::array({json({{"type", "tool_reference"}})})}})}}, {}));
+
+    // In statements, comparisons, filters, and with whitespace around the dot.
+    EXPECT_EQ("x", render("{% set x = a.0 %}{{ x }}", {{"a", list_xy}}, {}));
+    EXPECT_EQ("[p][q]", render("{% for item in a.0 %}[{{ item }}]{% endfor %}", {{"a", json::array({json::array({"p", "q"})})}}, {}));
+    EXPECT_EQ("yes", render("{% if a.0 == \"x\" %}yes{% else %}no{% endif %}", {{"a", list_xy}}, {}));
+    EXPECT_EQ("3", render("{{ a.0|length }}", {{"a", json::array({json::array({1, 2, 3})})}}, {}));
+    EXPECT_EQ("x", render("{{ a .0 }}", {{"a", list_xy}}, {}));
+    EXPECT_EQ("x", render("{{ a. 0 }}", {{"a", list_xy}}, {}));
+    EXPECT_EQ("x", render("{{ a . 0 }}", {{"a", list_xy}}, {}));
+
+    if (!getenv("USE_JINJA2")) {
+        // minja-only: behavior and error messages below legitimately diverge from Python Jinja2.
+        auto ThrowsWithSubstr = [](const std::string & expected_substr) {
+            return testing::Throws<std::runtime_error>(Property(&std::runtime_error::what, testing::HasSubstr(expected_substr)));
+        };
+
+        // Out-of-range: `a.99` must throw the exact same error as `a[99]` (Jinja2 renders an empty string instead).
+        std::string bracket_error;
+        try {
+            render("{{ a[99] }}", {{"a", json::array({1, 2})}}, {});
+        } catch (const std::runtime_error & e) {
+            bracket_error = e.what();
+        }
+        ASSERT_FALSE(bracket_error.empty());
+        // Strip the source location suffix so the two forms are compared on their core message only.
+        const auto core_error = bracket_error.substr(0, bracket_error.find(" at row "));
+        EXPECT_THAT(
+            [&]() { render("{{ a.99 }}", {{"a", json::array({1, 2})}}, {}); },
+            ThrowsWithSubstr(core_error));
+
+        // Signs and leading zeros stay parse errors, like in the bracket form (Jinja2 also rejects them, with different messages).
+        EXPECT_THAT([]() { render("{{ a.-1 }}", {{"a", json::array({1, 2})}}, {}); }, ThrowsWithSubstr("Expected identifier or integer in subscript"));
+        EXPECT_THAT([]() { render("{{ a.01 }}", {{"a", json::array({1, 2})}}, {}); }, ThrowsWithSubstr("Expected closing expression tag"));
+    }
+}
