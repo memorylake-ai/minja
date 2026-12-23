@@ -656,6 +656,18 @@ TEST(SyntaxTest, SimpleCases) {
     // expect_throws_with_message_substr([]() { render("{{ raise_exception('hey') }}", {}, {}); }, "hey");
 }
 
+TEST(SyntaxTest, UndefinedTest) {
+    // Qwen3.8 defaults to thinking when the caller omits enable_thinking.
+    const std::string prompt = "{% if enable_thinking is undefined or enable_thinking is true %}on{% else %}off{% endif %}";
+    EXPECT_EQ("on", render(prompt, {}, {}));
+    EXPECT_EQ("on", render(prompt, {{"enable_thinking", true}}, {}));
+    EXPECT_EQ("off", render(prompt, {{"enable_thinking", false}}, {}));
+
+    EXPECT_EQ("True", render("{{ message.content is undefined }}", {{"message", json::object()}}, {}));
+    EXPECT_EQ("False", render("{{ missing is not undefined }}", {}, {}));
+    EXPECT_EQ("True", render("{{ text is not undefined }}", {{"text", ""}}, {}));
+}
+
 TEST(SyntaxTest, NoneEquality) {
     EXPECT_EQ("False", render("{{ [] == none }}", {}, {}));
     EXPECT_EQ("False", render("{{ {} == none }}", {}, {}));
